@@ -7,6 +7,17 @@ Projeto final desenvolvido em **React + Vite**, consumindo uma API REST (back-en
 > _Adote. Cuide. Faça a diferença._
 
 ---
+## 👥 Integrantes
+
+| Nome | GitHub | Contribuição principal |
+| ---- | ------ | ---------------------- |
+| Alexandre | [@Alexandre13444](https://github.com/Alexandre13444) | Testes e Documentação |
+| Gustavo Rodrigues | [@Guxzz0](https://github.com/Guxzz0) | Mensagens e Conversas |
+| João Victor | [@joaolindberg](https://github.com/joaolindberg) | Solicitação de adoção |
+| José Miguel | [@mcorreiad](https://github.com/mcorreiad) | Anúncios |
+| José Rodrigo | [@Rodriguinn](https://github.com/Rodriguinn) | Login e Cadastro |
+| Marco Bittencourt | [@MarcoBittencourt](https://github.com/MarcoBittencourt) | Aba de animais e categorias |
+
 
 ## 📑 Sumário
 
