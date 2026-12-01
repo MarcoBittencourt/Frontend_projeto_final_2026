@@ -4,13 +4,15 @@ import {
     cadastrarAnimal,
     atualizarAnimal,
     excluirAnimal,
+    enviarFoto,
+    removerFoto,
 } from "../services/animalService";
 import { listarCategorias } from "../services/CategoriaService";
 import {
     listarHistorico,
     cadastrarAplicacao,
     atualizarAplicacao,
-    excluirAplicacao,
+    excluirAplicacao as excluirAplicacaoApi,
 } from "../services/animalVacinaService";
 import { listarVacinas } from "../services/vacinaService";
 import "./Animais.css";
@@ -37,6 +39,8 @@ export default function Animais() {
     const [categorias, setCategorias] = useState([]);
     const [formulario, setFormulario] = useState(formularioInicial);
     const [foto, setFoto] = useState("");
+    const [arquivoFoto, setArquivoFoto] = useState(null);
+    const [fotoAtualId, setFotoAtualId] = useState(null);
     const [editando, setEditando] = useState(null);
     const [erro, setErro] = useState("");
 
@@ -48,11 +52,21 @@ export default function Animais() {
     const [editandoAplicacao, setEditandoAplicacao] = useState(null);
     const [erroVacina, setErroVacina] = useState("");
 
-    function carregarDados() {
-        setAnimais(listarAnimais());
-        setCategorias(listarCategorias());
-        setHistorico(listarHistorico());
-        setVacinas(listarVacinas());
+    async function carregarDados() {
+        try {
+            const [listaAnimais, listaCategorias, listaVacinas] =
+                await Promise.all([
+                    listarAnimais(),
+                    listarCategorias(),
+                    listarVacinas(),
+                ]);
+
+            setAnimais(listaAnimais);
+            setCategorias(listaCategorias);
+            setVacinas(listaVacinas);
+        } catch (error) {
+            setErro(error.message || "Não foi possível carregar os dados.");
+        }
     }
 
     useEffect(() => {
@@ -83,6 +97,8 @@ export default function Animais() {
             return;
         }
 
+        setArquivoFoto(arquivo);
+
         const leitor = new FileReader();
 
         leitor.onload = () => {
@@ -96,11 +112,13 @@ export default function Animais() {
     function limparFormulario() {
         setFormulario(formularioInicial);
         setFoto("");
+        setArquivoFoto(null);
+        setFotoAtualId(null);
         setEditando(null);
         setErro("");
     }
 
-    function salvar(e) {
+    async function salvar(e) {
         e.preventDefault();
         setErro("");
 
@@ -109,23 +127,41 @@ export default function Animais() {
             return;
         }
 
+        let animalId;
+
         try {
-            const dados = {
-                ...formulario,
-                foto,
-            };
-
             if (editando !== null) {
-                atualizarAnimal(editando, dados);
+                await atualizarAnimal(editando, formulario);
+                animalId = editando;
             } else {
-                cadastrarAnimal(dados);
+                const criado = await cadastrarAnimal(formulario);
+                animalId = criado.id;
             }
-
-            carregarDados();
-            limparFormulario();
         } catch (error) {
             setErro(error.message || "Não foi possível salvar o animal.");
+            return;
         }
+
+        // A foto é um upload separado, depois que o animal existe
+        try {
+            if (arquivoFoto) {
+                if (fotoAtualId) {
+                    await removerFoto(animalId, fotoAtualId);
+                }
+                await enviarFoto(animalId, arquivoFoto);
+            } else if (!foto && fotoAtualId) {
+                await removerFoto(animalId, fotoAtualId);
+            }
+        } catch (error) {
+            await carregarDados();
+            setErro(
+                "Animal salvo, mas a foto não foi enviada: " + error.message
+            );
+            return;
+        }
+
+        await carregarDados();
+        limparFormulario();
     }
 
     function editar(animal) {
@@ -143,23 +179,30 @@ export default function Animais() {
         });
 
         setFoto(animal.foto || "");
+        setArquivoFoto(null);
+        setFotoAtualId(animal.fotoId ?? null);
         setErro("");
 
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function excluir(id) {
+    async function excluir(id) {
         if (!window.confirm("Deseja realmente excluir este animal?")) {
             return;
         }
 
-        excluirAnimal(id);
+        try {
+            await excluirAnimal(id);
+        } catch (error) {
+            setErro(error.message || "Não foi possível excluir o animal.");
+            return;
+        }
 
         if (animalSelecionado?.id === id) {
             setAnimalSelecionado(null);
         }
 
-        carregarDados();
+        await carregarDados();
 
         if (editando === id) {
             limparFormulario();
@@ -175,11 +218,24 @@ export default function Animais() {
     }
 
     // Abre os detalhes e carrega o histórico atualizado
-    function abrirDetalhes(animal) {
+    async function abrirDetalhes(animal) {
         setAnimalSelecionado(animal);
-        setHistorico(listarHistorico());
-        setVacinas(listarVacinas());
+        setHistorico([]);
         limparFormularioVacina();
+
+        try {
+            const [lista, listaVacinas] = await Promise.all([
+                listarHistorico(animal.id),
+                listarVacinas(),
+            ]);
+
+            setHistorico(lista);
+            setVacinas(listaVacinas);
+        } catch (error) {
+            setErroVacina(
+                error.message || "Não foi possível carregar o histórico."
+            );
+        }
     }
 
     function limparFormularioVacina() {
@@ -197,7 +253,7 @@ export default function Animais() {
         }));
     }
 
-    function salvarAplicacao(e) {
+    async function salvarAplicacao(e) {
         e.preventDefault();
         setErroVacina("");
 
@@ -208,12 +264,12 @@ export default function Animais() {
             };
 
             if (editandoAplicacao !== null) {
-                atualizarAplicacao(editandoAplicacao, dados);
+                await atualizarAplicacao(editandoAplicacao, dados);
             } else {
-                cadastrarAplicacao(dados);
+                await cadastrarAplicacao(dados);
             }
 
-            setHistorico(listarHistorico());
+            setHistorico(await listarHistorico(animalSelecionado.id));
             limparFormularioVacina();
         } catch (error) {
             setErroVacina(
@@ -241,10 +297,17 @@ export default function Animais() {
         excluirAplicacaoServico(id);
     }
 
-    // Mantém o nome do serviço separado da função da tela
-    function excluirAplicacaoServico(id) {
-        excluirAplicacao(id);
-        setHistorico(listarHistorico());
+    // Chama o serviço (importado como excluirAplicacaoApi)
+    async function excluirAplicacaoServico(id) {
+        try {
+            await excluirAplicacaoApi(animalSelecionado.id, id);
+            setHistorico(await listarHistorico(animalSelecionado.id));
+        } catch (error) {
+            setErroVacina(
+                error.message || "Não foi possível excluir a vacinação."
+            );
+            return;
+        }
 
         if (editandoAplicacao === id) {
             limparFormularioVacina();
@@ -408,7 +471,10 @@ export default function Animais() {
                             <button
                                 type="button"
                                 className="animal-remover-foto"
-                                onClick={() => setFoto("")}
+                                onClick={() => {
+                                setFoto("");
+                                setArquivoFoto(null);
+                            }}
                             >
                                 Remover foto
                             </button>

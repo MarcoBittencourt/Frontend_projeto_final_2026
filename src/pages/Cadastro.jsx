@@ -1,4 +1,4 @@
-
+import { cadastrarUsuario } from "../services/api";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import "./Cadastro.css";
@@ -136,17 +136,42 @@ export default function Cadastro() {
         setEtapa((anterior) => anterior - 1);
     }
 
-    function finalizar() {
-        setErro("");
+    
+async function finalizar() {
+    setErro("");
 
-        if (formData.preferencias.length === 0) {
-            setErro("Selecione pelo menos uma preferência.");
-            return;
-        }
-
-        // Nesta etapa, os dados ainda não são enviados ao backend.
-        setConcluido(true);
+    if (formData.preferencias.length === 0) {
+        setErro("Selecione pelo menos uma preferência.");
+        return;
     }
+
+    try {
+        const usuario = {
+            nome: formData.nome,
+            cpf: formData.cpf.replace(/\D/g, ""),
+            email: formData.email.trim().toLowerCase(),
+            telefone: formData.telefone.replace(/\D/g, ""),
+            senha: formData.senha,
+            endereco: {
+                cep: formData.cep,
+                estado: formData.estado,
+                cidade: formData.cidade,
+                bairro: formData.bairro,
+                logradouro: formData.logradouro,
+                numero: formData.numero,
+                complemento: formData.complemento,
+            },
+            preferencias: formData.preferencias,
+        };
+
+        await cadastrarUsuario(usuario);
+
+        setConcluido(true);
+    } catch (erro) {
+        setErro(erro.message || "Não foi possível realizar o cadastro.");
+    }
+}
+
 
     if (concluido) {
         return (

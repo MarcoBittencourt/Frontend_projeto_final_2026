@@ -36,9 +36,9 @@ export default function Dashboard() {
             icone: "💉",
         },
         {
-            titulo: "Histórico de vacinação",
-            descricao: "Acompanhe as vacinas aplicadas.",
-            rota: "/vacinacao",
+            titulo: "Solicitações de adoção",
+            descricao: "Acompanhe as solicitações de adoção.",
+            rota: "/solicitacoes",
             icone: "📋",
         },
         {

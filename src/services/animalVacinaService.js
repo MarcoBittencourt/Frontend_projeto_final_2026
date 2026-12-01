@@ -1,71 +1,71 @@
-const CHAVE_HISTORICO = "conexao_pet_animal_vacinas";
+import { apiFetch, lerErro, conteudoDaPagina } from "./api";
 
-function obterHistorico() {
-    return JSON.parse(localStorage.getItem(CHAVE_HISTORICO)) || [];
-}
-
-function salvarHistorico(historico) {
-    localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(historico));
-}
-
-// Listar registros de vacinação
-export function listarHistorico() {
-    return obterHistorico();
-}
-
-// Cadastrar aplicação de vacina
-export function cadastrarAplicacao(dados) {
-    const historico = obterHistorico();
-
+function validarDatas(dados) {
     if (dados.dataValidade < dados.dataAplicacao) {
         throw new Error(
             "A data de validade não pode ser anterior à data de aplicação."
         );
     }
+}
 
-    const novaAplicacao = {
-        id: Date.now(),
-        animalId: Number(dados.animalId),
+function montarCorpo(dados) {
+    return JSON.stringify({
         vacinaId: Number(dados.vacinaId),
         dataAplicacao: dados.dataAplicacao,
         dataValidade: dados.dataValidade,
-    };
+    });
+}
 
-    salvarHistorico([...historico, novaAplicacao]);
+// Histórico de vacinação de UM animal
+export async function listarHistorico(animalId) {
+    const resposta = await apiFetch(`/animais/${animalId}/vacinas?size=1000`);
 
-    return novaAplicacao;
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta, "Erro ao carregar o histórico de vacinação."));
+    }
+
+    return conteudoDaPagina(await resposta.json());
+}
+
+// Cadastrar aplicação de vacina (dados.animalId diz de qual animal é)
+export async function cadastrarAplicacao(dados) {
+    validarDatas(dados);
+
+    const resposta = await apiFetch(`/animais/${dados.animalId}/vacinas`, {
+        method: "POST",
+        body: montarCorpo(dados),
+    });
+
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta, "Não foi possível registrar a vacinação."));
+    }
+
+    return resposta.json();
 }
 
 // Atualizar aplicação
-export function atualizarAplicacao(id, dados) {
-    const historico = obterHistorico();
+export async function atualizarAplicacao(id, dados) {
+    validarDatas(dados);
 
-    if (dados.dataValidade < dados.dataAplicacao) {
-        throw new Error(
-            "A data de validade não pode ser anterior à data de aplicação."
-        );
+    const resposta = await apiFetch(`/animais/${dados.animalId}/vacinas/${id}`, {
+        method: "PUT",
+        body: montarCorpo(dados),
+    });
+
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta, "Não foi possível atualizar a vacinação."));
     }
 
-    const atualizados = historico.map((item) =>
-        item.id === id
-            ? {
-                ...item,
-                animalId: Number(dados.animalId),
-                vacinaId: Number(dados.vacinaId),
-                dataAplicacao: dados.dataAplicacao,
-                dataValidade: dados.dataValidade,
-            }
-            : item
-    );
-
-    salvarHistorico(atualizados);
+    return resposta.json();
 }
 
 // Excluir aplicação
-export function excluirAplicacao(id) {
-    const historico = obterHistorico();
+export async function excluirAplicacao(animalId, id) {
+    const resposta = await apiFetch(`/animais/${animalId}/vacinas/${id}`, {
+        method: "DELETE",
+    });
 
-    salvarHistorico(
-        historico.filter((item) => item.id !== id)
-    );
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta, "Não foi possível excluir a vacinação."));
+    }
 }

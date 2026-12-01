@@ -1,74 +1,55 @@
-const CHAVE_VACINAS = "conexao_pet_vacinas";
-
-function obterVacinas() {
-    return JSON.parse(localStorage.getItem(CHAVE_VACINAS)) || [];
-}
-
-function salvarVacinas(vacinas) {
-    localStorage.setItem(CHAVE_VACINAS, JSON.stringify(vacinas));
-}
+import { apiFetch, lerErro, conteudoDaPagina } from "./api";
 
 // Listar vacinas
-export function listarVacinas() {
-    return obterVacinas();
+export async function listarVacinas() {
+    const resposta = await apiFetch("/vacinas?size=1000");
+
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta, "Erro ao carregar as vacinas."));
+    }
+
+    return conteudoDaPagina(await resposta.json());
 }
 
 // Cadastrar vacina
-export function cadastrarVacina(vacina) {
-    const vacinas = obterVacinas();
+export async function cadastrarVacina(vacina) {
+    const resposta = await apiFetch("/vacinas", {
+        method: "POST",
+        body: JSON.stringify({
+            nome: vacina.nome.trim(),
+            descricao: vacina.descricao.trim(),
+        }),
+    });
 
-    const nomeExiste = vacinas.some(
-        (item) =>
-            item.nome.toLowerCase() === vacina.nome.trim().toLowerCase()
-    );
-
-    if (nomeExiste) {
-        throw new Error("Já existe uma vacina com esse nome.");
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta, "Não foi possível cadastrar a vacina."));
     }
 
-    const novaVacina = {
-        id: Date.now(),
-        nome: vacina.nome.trim(),
-        descricao: vacina.descricao.trim(),
-    };
-
-    salvarVacinas([...vacinas, novaVacina]);
-
-    return novaVacina;
+    return resposta.json();
 }
 
 // Atualizar vacina
-export function atualizarVacina(id, dados) {
-    const vacinas = obterVacinas();
+export async function atualizarVacina(id, dados) {
+    const resposta = await apiFetch(`/vacinas/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+            nome: dados.nome.trim(),
+            descricao: dados.descricao.trim(),
+        }),
+    });
 
-    const nomeExiste = vacinas.some(
-        (item) =>
-            item.id !== id &&
-            item.nome.toLowerCase() === dados.nome.trim().toLowerCase()
-    );
-
-    if (nomeExiste) {
-        throw new Error("Já existe uma vacina com esse nome.");
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta, "Não foi possível atualizar a vacina."));
     }
 
-    const atualizadas = vacinas.map((item) =>
-        item.id === id
-            ? {
-                ...item,
-                nome: dados.nome.trim(),
-                descricao: dados.descricao.trim(),
-            }
-            : item
-    );
-
-    salvarVacinas(atualizadas);
+    return resposta.json();
 }
 
 // Excluir vacina
-export function excluirVacina(id) {
-    const vacinas = obterVacinas();
+export async function excluirVacina(id) {
+    const resposta = await apiFetch(`/vacinas/${id}`, { method: "DELETE" });
 
-    salvarVacinas(
-        vacinas.filter((vacina) => vacina.id !== id)
-    );
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta, "Não foi possível excluir a vacina."));
+    }
 }

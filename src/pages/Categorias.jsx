@@ -14,8 +14,16 @@ export default function Categorias() {
     const [editando, setEditando] = useState(null);
     const [erro, setErro] = useState("");
 
+    async function carregar() {
+        try {
+            setCategorias(await listarCategorias());
+        } catch (error) {
+            setErro(error.message);
+        }
+    }
+
     useEffect(() => {
-        setCategorias(listarCategorias());
+        carregar();
     }, []);
 
     function limparFormulario() {
@@ -25,7 +33,7 @@ export default function Categorias() {
         setErro("");
     }
 
-    function salvar(e) {
+    async function salvar(e) {
         e.preventDefault();
         setErro("");
 
@@ -33,12 +41,12 @@ export default function Categorias() {
             const dados = { nome, descricao };
 
             if (editando !== null) {
-                atualizarCategoria(editando, dados);
+                await atualizarCategoria(editando, dados);
             } else {
-                cadastrarCategoria(dados);
+                await cadastrarCategoria(dados);
             }
 
-            setCategorias(listarCategorias());
+            await carregar();
             limparFormulario();
         } catch (error) {
             setErro(error.message);
@@ -52,15 +60,20 @@ export default function Categorias() {
         setErro("");
     }
 
-    function excluir(id) {
+    async function excluir(id) {
         const confirmar = window.confirm(
             "Deseja realmente excluir esta categoria?"
         );
 
         if (!confirmar) return;
 
-        excluirCategoria(id);
-        setCategorias(listarCategorias());
+        try {
+            await excluirCategoria(id);
+            await carregar();
+        } catch (error) {
+            setErro(error.message);
+            return;
+        }
 
         if (editando === id) {
             limparFormulario();

@@ -14,8 +14,16 @@ export default function Vacinas() {
     const [editando, setEditando] = useState(null);
     const [erro, setErro] = useState("");
 
+    async function carregar() {
+        try {
+            setVacinas(await listarVacinas());
+        } catch (error) {
+            setErro(error.message);
+        }
+    }
+
     useEffect(() => {
-        setVacinas(listarVacinas());
+        carregar();
     }, []);
 
     function limparFormulario() {
@@ -25,7 +33,7 @@ export default function Vacinas() {
         setErro("");
     }
 
-    function salvar(e) {
+    async function salvar(e) {
         e.preventDefault();
         setErro("");
 
@@ -33,12 +41,12 @@ export default function Vacinas() {
             const dados = { nome, descricao };
 
             if (editando !== null) {
-                atualizarVacina(editando, dados);
+                await atualizarVacina(editando, dados);
             } else {
-                cadastrarVacina(dados);
+                await cadastrarVacina(dados);
             }
 
-            setVacinas(listarVacinas());
+            await carregar();
             limparFormulario();
         } catch (error) {
             setErro(error.message);
@@ -52,15 +60,20 @@ export default function Vacinas() {
         setErro("");
     }
 
-    function excluir(id) {
+    async function excluir(id) {
         const confirmar = window.confirm(
             "Deseja realmente excluir esta vacina?"
         );
 
         if (!confirmar) return;
 
-        excluirVacina(id);
-        setVacinas(listarVacinas());
+        try {
+            await excluirVacina(id);
+            await carregar();
+        } catch (error) {
+            setErro(error.message);
+            return;
+        }
 
         if (editando === id) {
             limparFormulario();

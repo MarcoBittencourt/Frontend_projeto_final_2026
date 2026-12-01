@@ -1,68 +1,51 @@
-const CHAVE_CATEGORIAS = "conexao_pet_categorias";
+import { apiFetch, lerErro, conteudoDaPagina } from "./api";
 
-function obterCategorias() {
-    return JSON.parse(localStorage.getItem(CHAVE_CATEGORIAS)) || [];
-}
+export async function listarCategorias() {
+    const resposta = await apiFetch("/categorias?size=1000");
 
-function salvarCategorias(categorias) {
-    localStorage.setItem(CHAVE_CATEGORIAS, JSON.stringify(categorias));
-}
-
-export function listarCategorias() {
-    return obterCategorias();
-}
-
-export function cadastrarCategoria(categoria) {
-    const categorias = obterCategorias();
-
-    const nomeExiste = categorias.some(
-        (item) =>
-            item.nome.toLowerCase() === categoria.nome.trim().toLowerCase()
-    );
-
-    if (nomeExiste) {
-        throw new Error("Já existe uma categoria com esse nome.");
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta, "Erro ao carregar as categorias."));
     }
 
-    const novaCategoria = {
-        id: Date.now(),
-        nome: categoria.nome.trim(),
-        descricao: categoria.descricao.trim(),
-    };
-
-    salvarCategorias([...categorias, novaCategoria]);
-
-    return novaCategoria;
+    return conteudoDaPagina(await resposta.json());
 }
 
-export function atualizarCategoria(id, dados) {
-    const categorias = obterCategorias();
+export async function cadastrarCategoria(categoria) {
+    const resposta = await apiFetch("/categorias", {
+        method: "POST",
+        body: JSON.stringify({
+            nome: categoria.nome.trim(),
+            descricao: categoria.descricao.trim(),
+        }),
+    });
 
-    const nomeExiste = categorias.some(
-        (item) =>
-            item.id !== id &&
-            item.nome.toLowerCase() === dados.nome.trim().toLowerCase()
-    );
-
-    if (nomeExiste) {
-        throw new Error("Já existe uma categoria com esse nome.");
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta, "Não foi possível cadastrar a categoria."));
     }
 
-    const atualizadas = categorias.map((item) =>
-        item.id === id
-            ? {
-                ...item,
-                nome: dados.nome.trim(),
-                descricao: dados.descricao.trim(),
-            }
-            : item
-    );
-
-    salvarCategorias(atualizadas);
+    return resposta.json();
 }
 
-export function excluirCategoria(id) {
-    const categorias = obterCategorias();
+export async function atualizarCategoria(id, dados) {
+    const resposta = await apiFetch(`/categorias/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+            nome: dados.nome.trim(),
+            descricao: dados.descricao.trim(),
+        }),
+    });
 
-    salvarCategorias(categorias.filter((item) => item.id !== id));
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta, "Não foi possível atualizar a categoria."));
+    }
+
+    return resposta.json();
+}
+
+export async function excluirCategoria(id) {
+    const resposta = await apiFetch(`/categorias/${id}`, { method: "DELETE" });
+
+    if (!resposta.ok) {
+        throw new Error(await lerErro(resposta, "Não foi possível excluir a categoria."));
+    }
 }

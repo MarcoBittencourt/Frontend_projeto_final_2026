@@ -4,14 +4,36 @@ import "./Anuncios.css";
 
 import {
     listarTodosAnuncios,
+    listarMeusAnuncios,
+    cadastrarAnuncio,
+    atualizarAnuncio,
+    removerAnuncio,
 } from "../services/anuncioService";
+
+import { listarAnimais } from "../services/animalService";
 
 import {
     enviarSolicitacao,
 } from "../services/solicitacaoAdocaoService";
 
+const formularioInicial = {
+    titulo: "",
+    descricao: "",
+    idAnimal: "",
+    bairroAnunciante: "",
+    contatoAnunciante: "",
+    status: "DISPONIVEL",
+};
+
 export default function Anuncios() {
-    const [anuncios, setAnuncios] = useState([]);
+    const [todosAnuncios, setTodosAnuncios] = useState([]);
+    const [meusAnuncios, setMeusAnuncios] = useState([]);
+    const [aba, setAba] = useState("todos");
+    const [animais, setAnimais] = useState([]);
+    const [formulario, setFormulario] = useState(formularioInicial);
+    const [editandoId, setEditandoId] = useState(null);
+    const [salvando, setSalvando] = useState(false);
+    const [erroForm, setErroForm] = useState("");
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState("");
     const [mensagem, setMensagem] = useState("");
@@ -21,8 +43,13 @@ export default function Anuncios() {
             setCarregando(true);
             setErro("");
 
-            const dados = await listarTodosAnuncios();
-            setAnuncios(dados);
+            const [todos, meus] = await Promise.all([
+                listarTodosAnuncios(),
+                listarMeusAnuncios(),
+            ]);
+
+            setTodosAnuncios(todos);
+            setMeusAnuncios(meus);
         } catch (error) {
             setErro(error.message || "Erro ao carregar anúncios.");
         } finally {
@@ -30,9 +57,87 @@ export default function Anuncios() {
         }
     }
 
+    async function carregarAnimais() {
+        try {
+            setAnimais(await listarAnimais());
+        } catch {
+            setAnimais([]);
+        }
+    }
+
     useEffect(() => {
         carregarAnuncios();
+        carregarAnimais();
     }, []);
+
+    function alterarCampo(e) {
+        const { name, value } = e.target;
+
+        setFormulario((anterior) => ({ ...anterior, [name]: value }));
+    }
+
+    function limparFormulario() {
+        setFormulario(formularioInicial);
+        setEditandoId(null);
+        setErroForm("");
+    }
+
+    async function salvarAnuncio(e) {
+        e.preventDefault();
+        setErroForm("");
+
+        if (!formulario.idAnimal) {
+            setErroForm("Selecione o animal do anúncio.");
+            return;
+        }
+
+        try {
+            setSalvando(true);
+
+            if (editandoId !== null) {
+                await atualizarAnuncio(editandoId, formulario);
+            } else {
+                await cadastrarAnuncio(formulario);
+            }
+
+            limparFormulario();
+            await carregarAnuncios();
+            setAba("meus");
+        } catch (error) {
+            setErroForm(error.message || "Não foi possível salvar o anúncio.");
+        } finally {
+            setSalvando(false);
+        }
+    }
+
+    function editarAnuncio(anuncio) {
+        setEditandoId(anuncio.id);
+        setErroForm("");
+        setFormulario({
+            titulo: anuncio.titulo || "",
+            descricao: anuncio.descricao || "",
+            idAnimal: String(anuncio.idAnimal ?? ""),
+            bairroAnunciante: anuncio.bairroAnunciante || "",
+            contatoAnunciante: anuncio.contatoAnunciante || "",
+            status: anuncio.status || "DISPONIVEL",
+        });
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function excluirAnuncio(anuncio) {
+        if (!window.confirm(`Excluir o anúncio "${anuncio.titulo}"?`)) return;
+
+        try {
+            await removerAnuncio(anuncio.id);
+
+            if (editandoId === anuncio.id) limparFormulario();
+
+            await carregarAnuncios();
+        } catch (error) {
+            alert(error.message || "Não foi possível excluir o anúncio.");
+        }
+    }
 
     async function solicitarAdocao(anuncio) {
         const mensagemSolicitacao = window.prompt(
@@ -64,9 +169,22 @@ export default function Anuncios() {
         return new Date(data).toLocaleString("pt-BR");
     }
 
-    const totalDisponiveis = anuncios.filter(
+    const anuncios = aba === "meus" ? meusAnuncios : todosAnuncios;
+
+    const totalDisponiveis = todosAnuncios.filter(
         (anuncio) => anuncio.status === "DISPONIVEL"
     ).length;
+
+    // Um animal só pode ter um anúncio
+    const idsComAnuncio = new Set(
+        todosAnuncios.map((anuncio) => Number(anuncio.idAnimal))
+    );
+
+    const animaisDisponiveis = animais.filter(
+        (animal) =>
+            !idsComAnuncio.has(Number(animal.id)) ||
+            Number(animal.id) === Number(formulario.idAnimal)
+    );
 
     return (
         <main className="anuncios-container">
@@ -112,7 +230,7 @@ export default function Anuncios() {
                     <div className="hero-actions">
                         <div className="hero-stats">
                             <div>
-                                <strong>{anuncios.length}</strong>
+                                <strong>{todosAnuncios.length}</strong>
                                 <span>Total</span>
                             </div>
                             <div>
@@ -150,17 +268,165 @@ export default function Anuncios() {
 
                     <div className="anuncios-form-panel">
                         <div className="form-header">
-                            <h2>Encontre seu novo amigo</h2>
+                            <h2>
+                                {editandoId !== null
+                                    ? "Editar anúncio"
+                                    : "Novo anúncio"}
+                            </h2>
                             <p>
-                                Escolha um anúncio disponível e envie
-                                uma solicitação de adoção.
+                                Publique um animal para adoção. Para adotar,
+                                use o botão em cada anúncio da lista.
                             </p>
                         </div>
 
-                        <p>
-                            Para solicitar a adoção, utilize o botão
-                            disponível em cada anúncio.
-                        </p>
+                        <form className="anuncio-form" onSubmit={salvarAnuncio}>
+                            <div className="form-field">
+                                <label htmlFor="titulo">Título *</label>
+                                <div className="anuncio-input-group">
+                                    <input
+                                        id="titulo"
+                                        name="titulo"
+                                        value={formulario.titulo}
+                                        onChange={alterarCampo}
+                                        maxLength={120}
+                                        placeholder="Ex.: Thor procura um lar"
+                                        required
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="form-field">
+                                <label htmlFor="descricao">Descrição *</label>
+                                <textarea
+                                    id="descricao"
+                                    name="descricao"
+                                    className="anuncio-textarea"
+                                    value={formulario.descricao}
+                                    onChange={alterarCampo}
+                                    maxLength={1000}
+                                    rows={3}
+                                    placeholder="Conte sobre o animal..."
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-grid-2">
+                                <div className="form-field">
+                                    <label htmlFor="idAnimal">Animal *</label>
+                                    <div className="anuncio-input-group">
+                                        <select
+                                            id="idAnimal"
+                                            name="idAnimal"
+                                            value={formulario.idAnimal}
+                                            onChange={alterarCampo}
+                                            required
+                                        >
+                                            <option value="">
+                                                {animaisDisponiveis.length === 0
+                                                    ? "Nenhum animal disponível"
+                                                    : "Selecione um animal"}
+                                            </option>
+                                            {animaisDisponiveis.map((animal) => (
+                                                <option
+                                                    key={animal.id}
+                                                    value={animal.id}
+                                                >
+                                                    {animal.nome}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div className="form-field">
+                                    <label htmlFor="status">Status</label>
+                                    <div className="anuncio-input-group">
+                                        <select
+                                            id="status"
+                                            name="status"
+                                            value={formulario.status}
+                                            onChange={alterarCampo}
+                                        >
+                                            <option value="DISPONIVEL">Disponível</option>
+                                            <option value="RASCUNHO">Rascunho</option>
+                                            <option value="INDISPONIVEL">Indisponível</option>
+                                            <option value="ENCERRADO">Encerrado</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="form-grid-2">
+                                <div className="form-field">
+                                    <label htmlFor="bairroAnunciante">Bairro *</label>
+                                    <div className="anuncio-input-group">
+                                        <input
+                                            id="bairroAnunciante"
+                                            name="bairroAnunciante"
+                                            value={formulario.bairroAnunciante}
+                                            onChange={alterarCampo}
+                                            placeholder="Seu bairro"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="form-field">
+                                    <label htmlFor="contatoAnunciante">Contato *</label>
+                                    <div className="anuncio-input-group">
+                                        <input
+                                            id="contatoAnunciante"
+                                            name="contatoAnunciante"
+                                            value={formulario.contatoAnunciante}
+                                            onChange={alterarCampo}
+                                            placeholder="E-mail ou telefone"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {animais.length === 0 && (
+                                <p>
+                                    Você ainda não tem animais cadastrados.{" "}
+                                    <a href="/animais">Cadastre um animal</a>{" "}
+                                    para poder anunciar.
+                                </p>
+                            )}
+
+                            {erroForm && (
+                                <p
+                                    role="alert"
+                                    style={{ color: "#b3261e", fontWeight: 700 }}
+                                >
+                                    {erroForm}
+                                </p>
+                            )}
+
+                            <div className="form-actions">
+                                <button
+                                    type="submit"
+                                    className="btn-primary"
+                                    disabled={salvando}
+                                >
+                                    {salvando
+                                        ? "Salvando..."
+                                        : editandoId !== null
+                                          ? "Salvar alterações"
+                                          : "Publicar anúncio"}
+                                </button>
+
+                                {editandoId !== null && (
+                                    <button
+                                        type="button"
+                                        className="btn-secondary"
+                                        onClick={limparFormulario}
+                                    >
+                                        Cancelar
+                                    </button>
+                                )}
+                            </div>
+                        </form>
                     </div>
                 </section>
 
@@ -169,9 +435,18 @@ export default function Anuncios() {
                         <div className="tabs-group">
                             <button
                                 type="button"
-                                className="tab-btn ativo"
+                                className={`tab-btn ${aba === "todos" ? "ativo" : ""}`}
+                                onClick={() => setAba("todos")}
                             >
                                 Todos os Anúncios
+                            </button>
+
+                            <button
+                                type="button"
+                                className={`tab-btn ${aba === "meus" ? "ativo" : ""}`}
+                                onClick={() => setAba("meus")}
+                            >
+                                Meus Anúncios
                             </button>
                         </div>
 
@@ -197,7 +472,11 @@ export default function Anuncios() {
                 )}
 
                 {!carregando && !erro && anuncios.length === 0 && (
-                    <p>Nenhum anúncio encontrado.</p>
+                    <p>
+                        {aba === "meus"
+                            ? "Você ainda não publicou nenhum anúncio."
+                            : "Nenhum anúncio encontrado."}
+                    </p>
                 )}
 
                 {!carregando && anuncios.length > 0 && (
@@ -258,16 +537,39 @@ export default function Anuncios() {
                                     </div>
 
                                     <div className="card-actions">
-                                        {disponivel && (
-                                            <button
-                                                type="button"
-                                                className="btn-acao chat"
-                                                onClick={() =>
-                                                    solicitarAdocao(anuncio)
-                                                }
-                                            >
-                                                Solicitar Adoção
-                                            </button>
+                                        {aba === "meus" ? (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    className="btn-acao editar"
+                                                    onClick={() =>
+                                                        editarAnuncio(anuncio)
+                                                    }
+                                                >
+                                                    Editar
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="btn-acao excluir"
+                                                    onClick={() =>
+                                                        excluirAnuncio(anuncio)
+                                                    }
+                                                >
+                                                    Excluir
+                                                </button>
+                                            </>
+                                        ) : (
+                                            disponivel && (
+                                                <button
+                                                    type="button"
+                                                    className="btn-acao chat"
+                                                    onClick={() =>
+                                                        solicitarAdocao(anuncio)
+                                                    }
+                                                >
+                                                    Solicitar Adoção
+                                                </button>
+                                            )
                                         )}
                                     </div>
                                 </article>

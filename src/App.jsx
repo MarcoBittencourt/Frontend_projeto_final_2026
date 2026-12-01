@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "./pages/Login";
 import Cadastro from "./pages/Cadastro";
@@ -9,7 +9,7 @@ import Categorias from "./pages/Categorias";
 import Animais from "./pages/Animais";
 import Vacinas from "./pages/Vacinas";
 import Mensagens from "./pages/Mensagens";
-import Anuncios from "./pages/anuncios";
+import Anuncios from "./pages/Anuncios";
 import Solicitacoes from "./pages/Solicitacoes";
 
 export default function App() {
@@ -81,6 +81,9 @@ export default function App() {
                         </RotaProtegida>
                     }
                 />
+
+                {/* O histórico de vacinação fica dentro da tela de Animais */}
+                <Route path="/vacinacao" element={<Navigate to="/animais" replace />} />
             </Routes>
         </BrowserRouter>
     );

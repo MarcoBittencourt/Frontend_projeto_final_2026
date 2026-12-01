@@ -32,7 +32,7 @@ function cabecalhos(identidade) {
 async function lerErro(resposta, padrao) {
     const corpo = await resposta.json().catch(() => ({}));
 
-    if (corpo.message) return corpo.message;
+    if (corpo.mensagem) return corpo.mensagem;
     if (resposta.status === 403) return "Você não tem acesso a esta conversa.";
     if (resposta.status === 404) return "Conversa ou anúncio não encontrado.";
 
