@@ -1,0 +1,255 @@
+.solicitacoes-container {
+    min-height: 100vh;
+    padding: 40px 7%;
+    background: #f4f7f3;
+    color: #26352b;
+}
+
+.solicitacoes-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 35px;
+}
+
+.solicitacoes-identidade {
+    color: #398451;
+    font-weight: 700;
+}
+
+.solicitacoes-header h1 {
+    margin: 10px 0;
+    font-size: 2rem;
+}
+
+.solicitacoes-header p {
+    color: #68746b;
+}
+
+.solicitacoes-voltar {
+    padding: 12px 18px;
+    border-radius: 8px;
+    background: #398451;
+    color: white;
+    text-decoration: none;
+}
+
+.solicitacoes-conteudo {
+    padding: 28px;
+    border-radius: 14px;
+    background: white;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+}
+
+.solicitacoes-abas {
+    display: flex;
+    gap: 12px;
+    border-bottom: 1px solid #e5eae5;
+    margin-bottom: 25px;
+}
+
+.aba {
+    padding: 12px 18px;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: #68746b;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.aba.ativa {
+    border-bottom-color: #398451;
+    color: #398451;
+}
+
+.solicitacoes-lista-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.solicitacoes-lista-header h2 {
+    font-size: 1.25rem;
+}
+
+.solicitacoes-atualizar {
+    padding: 9px 15px;
+    border: 1px solid #398451;
+    border-radius: 7px;
+    background: white;
+    color: #398451;
+    cursor: pointer;
+}
+
+.solicitacoes-atualizar:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.solicitacoes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 18px;
+}
+
+.solicitacao-card {
+    padding: 20px;
+    border: 1px solid #e3e9e3;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.solicitacao-card-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.solicitacao-id {
+    color: #68746b;
+    font-size: 0.85rem;
+}
+
+.solicitacao-status {
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.solicitacao-status.pendente {
+    background: #fff2cf;
+    color: #8b6500;
+}
+
+.solicitacao-status.aprovada {
+    background: #dff4e5;
+    color: #23723c;
+}
+
+.solicitacao-status.recusada {
+    background: #fde4e4;
+    color: #a52e2e;
+}
+
+.solicitacao-status.cancelada {
+    background: #e9e9e9;
+    color: #555;
+}
+
+.solicitacao-card h3 {
+    margin-bottom: 8px;
+    color: #26352b;
+}
+
+.solicitacao-informacao,
+.solicitacao-data {
+    color: #68746b;
+    font-size: 0.9rem;
+}
+
+.solicitacao-mensagem {
+    margin: 18px 0;
+    padding: 14px;
+    border-radius: 8px;
+    background: #f4f7f3;
+}
+
+.solicitacao-mensagem p {
+    margin-top: 7px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.solicitacao-data {
+    margin-bottom: 15px;
+}
+
+.solicitacao-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.solicitacao-acoes button {
+    padding: 10px 14px;
+    border: none;
+    border-radius: 7px;
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.btn-aprovar {
+    background: #398451;
+}
+
+.btn-recusar {
+    background: #c94b4b;
+}
+
+.btn-cancelar {
+    background: #777;
+}
+
+.solicitacoes-vazio {
+    padding: 45px 15px;
+    text-align: center;
+    color: #68746b;
+}
+
+.solicitacoes-vazio h3 {
+    margin-bottom: 8px;
+    color: #26352b;
+}
+
+.solicitacoes-alerta {
+    padding: 12px 15px;
+    margin-bottom: 18px;
+    border-radius: 8px;
+}
+
+.solicitacoes-alerta.erro {
+    background: #fde4e4;
+    color: #a52e2e;
+}
+
+.solicitacoes-alerta.sucesso {
+    background: #dff4e5;
+    color: #23723c;
+}
+
+@media (max-width: 650px) {
+    .solicitacoes-container {
+        padding: 25px 5%;
+    }
+
+    .solicitacoes-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .solicitacoes-conteudo {
+        padding: 18px;
+    }
+
+    .solicitacoes-abas {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .aba {
+        text-align: left;
+    }
+
+    .solicitacoes-lista-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
