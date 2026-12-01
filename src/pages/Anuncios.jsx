@@ -169,7 +169,12 @@ export default function Anuncios() {
         return new Date(data).toLocaleString("pt-BR");
     }
 
-    const anuncios = aba === "meus" ? meusAnuncios : todosAnuncios;
+    const anuncios =
+    aba === "meus"
+        ? meusAnuncios
+        : todosAnuncios.filter(
+              (anuncio) => anuncio.status === "DISPONIVEL"
+          );
 
     const totalDisponiveis = todosAnuncios.filter(
         (anuncio) => anuncio.status === "DISPONIVEL"
