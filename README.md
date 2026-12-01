@@ -1,21 +1,40 @@
 # 🐾 Conexão Pet — Front-end
 
-Aplicação web para **adoção de animais**, que conecta quem quer anunciar um animal para adoção com pessoas interessadas em adotar. O sistema reúne o cadastro de animais, categorias, vacinas, anúncios de adoção e um chat entre anunciante e interessado.
+Aplicação web para **adoção responsável de animais**. Ela conecta quem quer anunciar um animal para adoção com pessoas interessadas em adotar, reunindo cadastro de animais, categorias, vacinas, anúncios, solicitações de adoção e um chat entre anunciante e interessado.
 
 Projeto final desenvolvido em **React + Vite**, consumindo uma API REST (back-end separado) com autenticação via **JWT**.
 
+> _Adote. Cuide. Faça a diferença._
+
 ---
+
+## 📑 Sumário
+
+- [Funcionalidades](#-funcionalidades)
+- [Tecnologias](#️-tecnologias)
+- [Estrutura do projeto](#-estrutura-do-projeto)
+- [Rotas](#️-rotas)
+- [Pré-requisitos](#-pré-requisitos)
+- [Como executar](#-como-executar)
+- [Variáveis de ambiente](#️-variáveis-de-ambiente)
+- [Modos de funcionamento](#-modos-de-funcionamento)
+- [Scripts disponíveis](#-scripts-disponíveis)
+- [Integração com a API](#-integração-com-a-api)
+- [Dados salvos no navegador](#-dados-salvos-no-navegador)
+- [Limitações conhecidas](#️-limitações-conhecidas)
+- [Autor](#-autor)
 
 ## ✨ Funcionalidades
 
-- **Autenticação**: login com e-mail e senha, token JWT salvo no navegador e logout automático quando o token expira (resposta `401`).
+- **Autenticação**: login com e-mail e senha, token JWT salvo no navegador e logout automático quando a API responde `401`.
 - **Rotas protegidas**: páginas internas só ficam acessíveis para usuários autenticados; os demais são redirecionados para `/login`.
-- **Cadastro de usuário em etapas** (wizard): dados pessoais, endereço e preferências, com validação a cada etapa.
-- **Dashboard**: painel com menu lateral e cartões de acesso rápido aos módulos.
-- **Animais**: CRUD completo com nome, idade, peso, sexo, porte, raça, categoria, descrição e foto, além do registro de vacinas aplicadas em cada animal.
-- **Categorias**: CRUD de categorias para organizar os animais.
-- **Vacinas**: CRUD do catálogo de vacinas.
-- **Anúncios de adoção**: publicar, editar, remover, listar todos ou apenas os seus, buscar por ID do anúncio ou do animal e filtrar por status (`DISPONIVEL` / `INDISPONIVEL`).
+- **Cadastro de usuário em etapas** (wizard de 3 passos): dados pessoais, endereço e preferências de animais (cachorros, gatos, coelhos, aves ou sem preferência), com validação a cada etapa.
+- **Dashboard**: painel com menu lateral e cartões de acesso rápido a todos os módulos.
+- **Animais**: CRUD completo com nome, idade, peso, sexo, porte, raça, categoria, descrição e foto, além do **histórico de vacinação** de cada animal (vacina, data de aplicação e data de validade).
+- **Categorias**: CRUD de categorias para organizar os animais, sem nomes duplicados.
+- **Vacinas**: CRUD do catálogo de vacinas, sem nomes duplicados.
+- **Anúncios de adoção**: listagem de todos os anúncios com contadores (total e disponíveis), atualização manual da lista e botão **Solicitar Adoção** (disponível apenas para anúncios com status `DISPONIVEL`).
+- **Solicitações de adoção**: abas de solicitações **enviadas** e **recebidas**, com status `PENDENTE`, `APROVADA`, `RECUSADA` e `CANCELADA`. Quem recebe pode **aprovar** ou **recusar**; quem enviou pode **cancelar**.
 - **Mensagens**: chat entre *Anunciante* e *Interessado*, com lista de conversas, busca, marcação de mensagens como lidas e atualização automática (polling).
 
 ## 🛠️ Tecnologias
@@ -25,20 +44,20 @@ Projeto final desenvolvido em **React + Vite**, consumindo uma API REST (back-en
 | [React 19](https://react.dev/) | Interface |
 | [React Router DOM 7](https://reactrouter.com/) | Roteamento e rotas protegidas |
 | [Vite](https://vite.dev/) | Bundler e servidor de desenvolvimento |
-| [ESLint](https://eslint.org/) | Padronização do código |
-| CSS puro | Estilização por página |
+| [ESLint](https://eslint.org/) | Padronização do código (com plugins de React Hooks e React Refresh) |
+| CSS puro | Estilização, um arquivo `.css` por página |
 | Fetch API | Comunicação com o back-end |
 
 ## 📁 Estrutura do projeto
 
 ```
 Frontend_projeto_final_2026/
-├── public/                     # Favicon e ícones
+├── public/                         # Favicon e ícones
 ├── src/
-│   ├── assets/                 # Imagens
+│   ├── assets/                     # Imagens
 │   ├── components/
-│   │   └── RotaProtegida.jsx   # Bloqueia rotas para usuários não logados
-│   ├── pages/
+│   │   └── RotaProtegida.jsx       # Bloqueia rotas para usuários não logados
+│   ├── pages/                      # Uma página + um CSS por módulo
 │   │   ├── Login.jsx
 │   │   ├── Cadastro.jsx
 │   │   ├── Dashboard.jsx
@@ -46,18 +65,21 @@ Frontend_projeto_final_2026/
 │   │   ├── Categorias.jsx
 │   │   ├── Vacinas.jsx
 │   │   ├── Anuncios.jsx
+│   │   ├── Solicitacoes.jsx
 │   │   └── Mensagens.jsx
-│   ├── services/               # Camada de acesso a dados
-│   │   ├── api.js              # apiFetch, login, token e logout
+│   ├── services/                   # Camada de acesso a dados
+│   │   ├── api.js                  # apiFetch, login, token, logout e modo local
 │   │   ├── animalService.js
 │   │   ├── animalVacinaService.js
 │   │   ├── anuncioService.js
 │   │   ├── CategoriaService.jsx
 │   │   ├── mensagemService.js
+│   │   ├── solicitacaoAdocaoService.js
 │   │   └── vacinaService.js
-│   ├── App.jsx                 # Definição das rotas
+│   ├── App.jsx                     # Definição das rotas
+│   ├── index.css
 │   └── main.jsx
-├── .env                        # Variáveis de ambiente
+├── .env                            # Variáveis de ambiente
 ├── eslint.config.js
 ├── index.html
 ├── package.json
@@ -71,17 +93,18 @@ Frontend_projeto_final_2026/
 | `/login` | Login | Público |
 | `/cadastro` | Cadastro de usuário | Público |
 | `/` | Dashboard | 🔒 Autenticado |
-| `/animais` | Animais | 🔒 Autenticado |
+| `/animais` | Animais e histórico de vacinação | 🔒 Autenticado |
 | `/anuncios` | Anúncios de adoção | 🔒 Autenticado |
+| `/solicitacoes` | Solicitações de adoção | 🔒 Autenticado |
 | `/categorias` | Categorias | 🔒 Autenticado |
 | `/vacinas` | Vacinas | 🔒 Autenticado |
 | `/mensagens` | Mensagens | 🔒 Autenticado |
 
 ## ✅ Pré-requisitos
 
-- [Node.js](https://nodejs.org/) 20 ou superior
+- [Node.js](https://nodejs.org/) 20.19 ou superior (recomendado usar a versão LTS)
 - npm (já vem com o Node.js)
-- Back-end da aplicação rodando (por padrão em `http://localhost:8080`)
+- Back-end da aplicação rodando (por padrão em `http://localhost:8081`), a menos que você use o [modo de desenvolvimento local](#-modos-de-funcionamento)
 
 ## 🚀 Como executar
 
@@ -105,16 +128,28 @@ A aplicação ficará disponível em `http://localhost:5173`.
 
 ## ⚙️ Variáveis de ambiente
 
-Crie um arquivo `.env` na raiz do projeto:
+Crie um arquivo `.env` na raiz do projeto (ou `.env.local`, que tem prioridade sobre o `.env` e não é versionado):
 
 ```env
-VITE_API_URL=http://localhost:8080
+VITE_API_URL=http://localhost:8081
+VITE_MODO_DESENVOLVIMENTO=false
 ```
 
 | Variável | Descrição | Padrão |
 | --- | --- | --- |
-| `VITE_API_URL` | URL base da API (back-end) | `http://localhost:8080` |
+| `VITE_API_URL` | URL base da API (back-end) | `http://localhost:8081` |
+| `VITE_MODO_DESENVOLVIMENTO` | *(opcional)* Quando `true`, login, cadastro e parte das requisições são simuladas no navegador, sem back-end | `false` |
 | `VITE_MODO_OFFLINE` | *(opcional)* Quando `true`, o serviço de anúncios usa dados locais no navegador em vez da API | `false` |
+
+> As variáveis `VITE_*` são lidas na inicialização do Vite. Depois de alterá-las, reinicie o `npm run dev`.
+
+## 🔀 Modos de funcionamento
+
+| Modo | Como ativar | Comportamento |
+| --- | --- | --- |
+| **Integrado à API** | `VITE_MODO_DESENVOLVIMENTO=false` (padrão) | Login via `POST /auth/login` e requisições enviadas ao back-end com o token JWT. |
+| **Desenvolvimento local** | `VITE_MODO_DESENVOLVIMENTO=true` | O login e as requisições passam por um *mock* no `localStorage`, com token falso. Útil para testar a interface sem o back-end. Só simula usuários, animais, categorias, vacinas e vacinações. Anúncios, solicitações e mensagens **não** funcionam neste modo. |
+| **Anúncios offline** | `VITE_MODO_OFFLINE=true` | Apenas o serviço de anúncios usa o `localStorage`. |
 
 ## 📜 Scripts disponíveis
 
@@ -127,7 +162,7 @@ VITE_API_URL=http://localhost:8080
 
 ## 🔌 Integração com a API
 
-O front-end consome os seguintes endpoints do back-end:
+Endpoints consumidos pelo front-end:
 
 | Método | Endpoint | Descrição |
 | --- | --- | --- |
@@ -138,10 +173,31 @@ O front-end consome os seguintes endpoints do back-end:
 | `GET` | `/anuncios/animal/{idAnimal}` | Busca anúncio pelo animal |
 | `POST` | `/anuncios/cadastrar` | Publica um anúncio |
 | `PUT` / `DELETE` | `/anuncios/{id}` | Atualiza / remove um anúncio |
+| `POST` | `/solicitacoes/anuncios/{anuncioId}` | Envia uma solicitação de adoção |
+| `GET` | `/solicitacoes/enviadas` | Lista solicitações enviadas |
+| `GET` | `/solicitacoes/recebidas` | Lista solicitações recebidas |
+| `PATCH` | `/solicitacoes/{id}/aprovar` | Aprova uma solicitação |
+| `PATCH` | `/solicitacoes/{id}/recusar` | Recusa uma solicitação |
+| `PATCH` | `/solicitacoes/{id}/cancelar` | Cancela uma solicitação |
 | `GET` / `POST` | `/conversas` | Lista / inicia conversas |
 | `GET` / `POST` | `/conversas/{id}/mensagens` | Lista / envia mensagens |
-| `PUT` | `/conversas/{id}/lidas` | Marca mensagens como lidas |
+| `PATCH` | `/conversas/{id}/lidas` | Marca mensagens como lidas |
 
-As requisições autenticadas enviam o cabeçalho `Authorization: Bearer <token>`.
+**Autenticação:** as requisições autenticadas enviam `Authorization: Bearer <token>`. Se a API responder `401`, o token é removido e o usuário volta para `/login`.
 
-> **Observação:** nesta versão, os módulos de **Animais**, **Categorias**, **Vacinas** e **Histórico de vacinação** armazenam os dados no `localStorage` do navegador (chaves com prefixo `conexao_pet_`), e o **Cadastro de usuário** ainda não envia os dados ao back-end.
+**Mensagens:** as chamadas de `/conversas` também enviam os cabeçalhos `X-Usuario-Tipo` (`ANUNCIANTE` ou `INTERESSADO`) e `X-Usuario-Id`. Ao abrir a página, o usuário informa seu perfil e número de usuário. Esses dados ficam salvos no navegador.
+
+**Atualização automática do chat:** a lista de conversas é atualizada a cada 8 segundos e as mensagens da conversa aberta a cada 4 segundos.
+
+## 💾 Dados salvos no navegador
+
+| Chave no `localStorage` | Conteúdo |
+| --- | --- |
+| `token` | Token JWT (ou token falso no modo de desenvolvimento) |
+| `conexao_pet_animais` | Animais cadastrados |
+| `conexao_pet_categorias` | Categorias |
+| `conexao_pet_vacinas` | Catálogo de vacinas |
+| `conexao_pet_animal_vacinas` | Histórico de vacinação dos animais |
+| `conexao_pet_anuncios` | Anúncios (somente com `VITE_MODO_OFFLINE=true`) |
+| `conexao_pet_usuario_tipo` / `conexao_pet_usuario_id` | Identidade usada no chat |
+| `dev_usuarios` / `dev_usuario_logado` | Usuários cadastrados e sessão (cadastro e modo de desenvolvimento) |
